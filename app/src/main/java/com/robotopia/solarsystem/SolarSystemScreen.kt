@@ -1,7 +1,6 @@
 package com.robotopia.solarsystem
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
@@ -29,7 +28,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -166,7 +164,6 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
                     translationY = scrollProgress.value * 400.dp.toPx()
                 }
         )
-
     }
 }
 
@@ -290,6 +287,7 @@ private fun Modifier.verticalDragGestures(
 ): Modifier = this.pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown()
+        down.consume()
         onPointerDown()
 
         var lastY = down.position.y
