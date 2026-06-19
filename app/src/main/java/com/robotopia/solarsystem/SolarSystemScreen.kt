@@ -12,7 +12,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -263,29 +264,46 @@ private fun Modifier.verticalDragGestures(
     velocity: MutableState<Float>,
     scope: CoroutineScope
 ): Modifier = this.pointerInput(Unit) {
-    detectVerticalDragGestures(
-        onVerticalDrag = { change, dragAmount ->
-            change.consume()
-            velocity.value = dragAmount
-            scope.launch {
-                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
-            }
-        },
-        onDragEnd = {
-            scope.launch {
-                val velocityThreshold = 5f
-                val target = if (abs(velocity.value) > velocityThreshold) {
-                    if (velocity.value < 0) 1f else 0f
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        scope.launch {
+            scrollProgress.snapTo(scrollProgress.value)
+        }
+
+        var lastY = down.position.y
+        var isDragging = true
+        while (isDragging) {
+            val event = awaitPointerEvent()
+            val changes = event.changes
+            if (changes.isNotEmpty()) {
+                val change = changes[0]
+                if (change.pressed) {
+                    val dragAmount = change.position.y - lastY
+                    lastY = change.position.y
+                    change.consume()
+                    velocity.value = dragAmount
+                    scope.launch {
+                        scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
+                    }
                 } else {
-                    if (scrollProgress.value < 0.5f) 0f else 1f
+                    isDragging = false
                 }
-                scrollProgress.animateTo(
-                    target,
-                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow, visibilityThreshold = 0.0001f)
-                )
             }
         }
-    )
+
+        scope.launch {
+            val velocityThreshold = 5f
+            val target = if (abs(velocity.value) > velocityThreshold) {
+                if (velocity.value < 0) 1f else 0f
+            } else {
+                if (scrollProgress.value < 0.5f) 0f else 1f
+            }
+            scrollProgress.animateTo(
+                target,
+                animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow, visibilityThreshold = 0.0001f)
+            )
+        }
+    }
 }
 
 @Preview(
