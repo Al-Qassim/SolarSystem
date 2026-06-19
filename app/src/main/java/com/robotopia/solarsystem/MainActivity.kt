@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -226,48 +227,27 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(16.dp)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            down.consume()
-                            val isAtTop =
-                                lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
-                            if (isAtTop) {
-                                var lastY = down.position.y
-                                val movementThreshold = 0f
-                                var decided = false
-                                var shouldHide = false
-
-                                while (!decided) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull()
-                                    if (change != null && change.pressed) {
-                                        val dragAmountPx = change.position.y - lastY
-                                        if (abs(dragAmountPx) > movementThreshold) {
-                                            decided = true
-                                            shouldHide = dragAmountPx > 0
-                                        }
-                                        lastY = change.position.y
-                                    } else {
-                                        break
-                                    }
-                                }
-
-                                if (shouldHide) {
-                                    scope.launch {
-                                        scrollProgress.animateTo(
-                                            targetValue = 0f,
-                                            animationSpec = spring(
-                                                dampingRatio = 0.8f,
-                                                stiffness = Spring.StiffnessVeryLow,
-                                                visibilityThreshold = 0.0001f
-                                            )
+                    .detectVerticalDragDirection(
+                        onDownEvent = { consume() },
+                        onDragUp = {},
+                        onDragDown = {
+                            if (
+                                lazyListState.firstVisibleItemIndex == 0 &&
+                                lazyListState.firstVisibleItemScrollOffset == 0
+                            ) {
+                                scope.launch {
+                                    scrollProgress.animateTo(
+                                        targetValue = 0f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.8f,
+                                            stiffness = Spring.StiffnessVeryLow,
+                                            visibilityThreshold = 0.0001f
                                         )
-                                    }
+                                    )
                                 }
                             }
                         }
-                    },
+                    ),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 items(20) { index ->
@@ -407,14 +387,14 @@ fun Float.getArrowAlpha(arrowIndex: Int): Float {
 }
 
 private fun Modifier.verticalDragGestures(
-    onPointerDown: Density.() -> Unit,
+    onPointerDown: PointerInputChange.() -> Unit,
     onScroll: Density.(Float) -> Unit,
     onDragEnd: Density.(velocity: Float) -> Unit
 ): Modifier = this.pointerInput(Unit) {
     awaitEachGesture {
         val down = awaitFirstDown()
         down.consume()
-        onPointerDown()
+        onPointerDown(down)
 
         var lastY = down.position.y
         var lastVelocity = 0f
@@ -429,7 +409,6 @@ private fun Modifier.verticalDragGestures(
                     lastY = change.position.y
                     lastVelocity = dragAmountPx
                     change.consume()
-
                     onScroll(dragAmountPx)
                 } else {
                     isDragging = false
@@ -441,6 +420,38 @@ private fun Modifier.verticalDragGestures(
     }
 }
 
+private fun Modifier.detectVerticalDragDirection(
+    onDragUp: () -> Unit,
+    onDragDown: () -> Unit,
+    onDownEvent: (PointerInputChange.() -> Unit)? = null
+): Modifier = this.pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown()
+        onDownEvent?.invoke(down)
+
+        var lastY = down.position.y
+        val movementThreshold = 0f
+        var decided = false
+        var isDragUp = false
+
+        while (!decided) {
+            val event = awaitPointerEvent()
+            val change = event.changes.firstOrNull()
+            if (change != null && change.pressed) {
+                val dragAmountPx = change.position.y - lastY
+                if (abs(dragAmountPx) > movementThreshold) {
+                    decided = true
+                    isDragUp = dragAmountPx < 0
+                }
+                lastY = change.position.y
+            } else {
+                break
+            }
+        }
+
+        if (isDragUp) onDragUp() else onDragDown()
+    }
+}
 
 data class Planet(
     val name: String,
