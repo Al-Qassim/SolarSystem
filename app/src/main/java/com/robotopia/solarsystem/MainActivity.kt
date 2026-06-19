@@ -85,7 +85,7 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
     Box(
         modifier
             .fillMaxSize()
-            .background(AppTheme.Colors.AppBackground)
+            .background(AppTheme.Colors.Background)
             .verticalDragGestures(
                 onPointerDown = {
                     scope.launch {
@@ -255,7 +255,7 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                color = AppTheme.Colors.AppBackground,
+                                color = AppTheme.Colors.Background,
                                 shape = RoundedCornerShape(8.dp)
                             )
                             .padding(8.dp),
@@ -386,7 +386,7 @@ fun Float.getArrowAlpha(arrowIndex: Int): Float {
     }
 }
 
-private fun Modifier.verticalDragGestures(
+fun Modifier.verticalDragGestures(
     onPointerDown: PointerInputChange.() -> Unit,
     onScroll: Density.(Float) -> Unit,
     onDragEnd: Density.(velocity: Float) -> Unit
@@ -813,7 +813,7 @@ fun formatInfoItemValue(value: String): AnnotatedString {
 fun PlanetInfoCardPreview() {
     val planets: List<Planet> = remember { Planet.planets }
     LazyColumn(
-        modifier = Modifier.background(AppTheme.Colors.AppBackground),
+        modifier = Modifier.background(AppTheme.Colors.Background),
         verticalArrangement = Arrangement.spacedBy(32.dp),
         contentPadding = PaddingValues(
             top = 32.dp,
@@ -844,12 +844,12 @@ private fun Preview() {
 
 object AppTheme {
     object Colors {
-        val CardBackground = Color(0xCC0B1223)
+        val CardBackground = Color(0xFF0B1223)
         val TextPrimary = Color.White.copy(alpha = 0.88f)
         val TextSecondary = Color.White.copy(alpha = 0.66f)
         val Border = Color(0xFF2F2E2E)
         val Divider = Color.White.copy(alpha = 0.16f)
-        val AppBackground = Color(0xFF0D0608)
+        val Background = Color(0xFF0D0608)
     }
 
     object Brushes {
