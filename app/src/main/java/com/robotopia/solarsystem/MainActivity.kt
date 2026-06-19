@@ -47,8 +47,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
-            statusBarStyle = SystemBarStyle.dark(0xFF0D0608.toInt()),
-            navigationBarStyle = SystemBarStyle.dark(0xFF0D0608.toInt())
+            statusBarStyle = SystemBarStyle.dark(0x00000000),
+            navigationBarStyle = SystemBarStyle.dark(0x00000000)
         )
         setContent {
             EarthIntroScreen()
