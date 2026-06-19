@@ -274,7 +274,7 @@ private fun Modifier.verticalDragGestures(
             change.consume()
             velocity.value = dragAmount
             scope.launch {
-                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600.dp.toPx()).coerceIn(0f, 1f))
+                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
             }
         },
         onDragEnd = {
@@ -287,7 +287,7 @@ private fun Modifier.verticalDragGestures(
                 }
                 scrollProgress.animateTo(
                     target,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 25f)
+                    animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow, visibilityThreshold = 0.0001f)
                 )
             }
         }
