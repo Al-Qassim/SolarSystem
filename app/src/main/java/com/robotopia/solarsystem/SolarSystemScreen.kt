@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CoroutineScope
@@ -57,7 +58,7 @@ import kotlin.math.abs
 @Composable
 fun EarthIntroScreen(modifier: Modifier = Modifier) {
     val scrollProgress = remember { Animatable(0f) }
-    val velocity = remember { mutableStateOf(0f) }
+    val velocity = remember { mutableFloatStateOf(0f) }
     val scope = rememberCoroutineScope()
 
     Box(
@@ -95,10 +96,20 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
             contentScale = ContentScale.Fit,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = 240.dp)
                 .statusBarsPadding()
                 .wrapContentSize(align = Alignment.TopCenter, unbounded = true)
                 .size(644.dp)
+                .graphicsLayer {
+                    val scale = 1f - (1f - 200f / 644f) * scrollProgress.value
+                    scaleX = scale
+                    scaleY = scale
+
+                    val initialCenterY = 240.dp.toPx()
+                    val finalCenterY = 36.dp.toPx() + 100.dp.toPx() - 322.dp.toPx()
+                    translationY = initialCenterY + (finalCenterY - initialCenterY) * scrollProgress.value
+
+                    alpha = 1f - (1f - 0.5f) * scrollProgress.value
+                }
                 .glow(
                     color = Color(0x404197E7),
                     blurRadius = 50.dp,
