@@ -174,7 +174,7 @@ fun PlanetInfoCard(planet: Planet, modifier: Modifier = Modifier) {
         temperatureAndInfoSection = {
             TemperatureAndInfoSection(
                 planet = planet,
-                modifier = Modifier.padding(bottom = 20.dp)
+                modifier = Modifier
             )
         }
     )
