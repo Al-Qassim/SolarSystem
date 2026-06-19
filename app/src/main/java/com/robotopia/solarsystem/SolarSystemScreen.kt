@@ -47,6 +47,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -112,7 +113,18 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
                 .statusBarsPadding()
                 .fillMaxWidth()
                 .graphicsLayer {
-                    translationY = -scrollProgress.value * 300.dp.toPx()
+                    translationY = -scrollProgress.value * 400.dp.toPx()
+                }
+        )
+
+        SolarSystemHeader(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 98.dp)
+                .fillMaxWidth()
+                .graphicsLayer {
+                    translationY = (1f - scrollProgress.value) * -400.dp.toPx()
                 }
         )
 
@@ -122,7 +134,7 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
                 .padding(bottom = 20.dp)
                 .navigationBarsPadding()
                 .graphicsLayer {
-                    translationY = scrollProgress.value * 300.dp.toPx()
+                    translationY = scrollProgress.value * 400.dp.toPx()
                 }
         )
     }
@@ -144,6 +156,28 @@ private fun EarthHeader(modifier: Modifier = Modifier) {
             text = "A tiny blue world drifting\nthrough the endless dark.",
             style = AppTheme.Typography.Tagline,
             color = AppTheme.Colors.TextPrimary,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun SolarSystemHeader(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Our Solar System",
+            style = AppTheme.Typography.SectionTitle,
+            color = AppTheme.Colors.TextPrimary,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            text = "Earth is only one small part of a much larger\nstory.",
+            style = AppTheme.Typography.SectionDescription,
+            color = AppTheme.Colors.TextPrimary,
+            textAlign = TextAlign.Center,
             modifier = Modifier.padding(top = 4.dp),
         )
     }
@@ -229,7 +263,7 @@ private fun Modifier.verticalDragGestures(
             change.consume()
             velocity.value = dragAmount
             scope.launch {
-                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
+                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600.dp.toPx()).coerceIn(0f, 1f))
             }
         },
         onDragEnd = {
@@ -242,7 +276,7 @@ private fun Modifier.verticalDragGestures(
                 }
                 scrollProgress.animateTo(
                     target,
-                    animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessVeryLow)
+                    animationSpec = spring(dampingRatio = 0.7f, stiffness = 25f)
                 )
             }
         }

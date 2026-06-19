@@ -14,6 +14,7 @@
 - **Use modifiers for animation** — Modifier.graphicsLayer { } and Modifier.offset { } run in draw phase, not composition
 - **Animation state stays in parent** — apply graphicsLayer at the call site (EarthIntroScreen), not inside child composables (EarthHeader, SwipeHint); don't pass animated values as parameters to child functions, as this causes recomposition
 - **graphicsLayer uses pixels, not dp** — when setting `translationY`, `translationX`, or other transform values, use `.dp.toPx()` to convert: `translationY = value * 300.dp.toPx()` not `translationY = value * 300f`
+- **No alpha on sliding animations** — don't combine alpha fading with translationY/translationX; if a component slides in/out, let it slide alone without fade
 
 ## Layout & Styling
 

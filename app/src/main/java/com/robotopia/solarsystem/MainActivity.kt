@@ -534,5 +534,28 @@ object AppTheme {
             ),
             platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
+
+        val SectionTitle = TextStyle(
+            fontSize = 24.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = RubikFont,
+            letterSpacing = 0.25.sp,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Bottom,
+                trim = LineHeightStyle.Trim.None
+            ),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        )
+
+        val SectionDescription = TextStyle(
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            fontFamily = LilyFont,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both
+            ),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        )
     }
 }
