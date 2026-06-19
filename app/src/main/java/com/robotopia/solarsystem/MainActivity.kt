@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -439,6 +440,21 @@ object AppTheme {
         val Border = Color(0xFF2F2E2E)
         val Divider = Color.White.copy(alpha = 0.16f)
         val AppBackground = Color(0xFF0D0608)
+    }
+
+    object Brushes {
+        val BackgroundGradientOne = Brush.verticalGradient(
+            0.00f to Color(0x00000000),
+            0.25f to Color(0xFF060816),
+            0.43f to Color(0xFF0F172A),
+            1.00f to Color(0xFF020D3C),
+        )
+
+        val BackgroundGradientTwo = Brush.verticalGradient(
+            0.00f to Color(0xFF1E1B4B),
+            0.50f to Color(0xFF0F172A),
+            1.00f to Color(0xFF030712),
+        )
     }
 
     object Typography {

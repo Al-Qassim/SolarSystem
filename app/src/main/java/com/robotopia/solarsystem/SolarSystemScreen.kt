@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -64,32 +63,15 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = 1f - scrollProgress.value
-                }
-                .background(
-                    Brush.verticalGradient(
-                        0.00f to Color(0x00000000),
-                        0.25f to Color(0xFF060816),
-                        0.43f to Color(0xFF0F172A),
-                        1.00f to Color(0xFF020D3C),
-                    ),
-                ),
+                .graphicsLayer { alpha = 1f - scrollProgress.value }
+                .background(AppTheme.Brushes.BackgroundGradientOne),
         )
 
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    alpha = scrollProgress.value
-                }
-                .background(
-                    Brush.verticalGradient(
-                        0.00f to Color(0xFF1E1B4B),
-                        0.50f to Color(0xFF0F172A),
-                        1.00f to Color(0xFF030712),
-                    ),
-                ),
+                .graphicsLayer { alpha = scrollProgress.value }
+                .background(AppTheme.Brushes.BackgroundGradientTwo),
         )
 
         Image(
