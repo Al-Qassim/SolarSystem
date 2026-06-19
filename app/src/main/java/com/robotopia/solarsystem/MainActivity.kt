@@ -202,7 +202,7 @@ fun PlanetInfoCardLayout(
                     width = 0.5.dp,
                     shape = RoundedCornerShape(20.dp)
                 )
-                .heightIn(min = 242.dp)
+                .size(328.dp, 242.dp)
         ) {
             nameAndNickName()
             weightAndDayDurationSection()
@@ -268,30 +268,40 @@ fun WeightAndDayDurationSection(planet: Planet, modifier: Modifier = Modifier) {
         )
     }
 }
-
-fun formatInfoItemValue(value: String): AnnotatedString {
-    return if (value.contains(",")) {
-        buildAnnotatedString {
-            val parts = value.split(", ")
-            if (parts.size == 2) {
-                append(parts[0])
-                append(", ")
-                withStyle(
-                    SpanStyle(
-                        color = AppTheme.Colors.TextSecondary,
-                        fontSize = 10.sp
-                    )
-                ) {
-                    append(parts[1])
-                }
-            } else {
-                append(value)
-            }
-        }
-    } else {
-        buildAnnotatedString { append(value) }
+@Composable
+fun TemperatureAndInfoSection(planet: Planet, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        InfoItem(
+            iconRes = R.drawable.temperature,
+            label = "Temperature",
+            value = planet.temperature,
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 16.dp)
+        )
+        Box(
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .width(0.5.dp)
+                .height(30f.dp)
+                .background(AppTheme.Colors.Divider)
+        )
+        InfoItem(
+            iconRes = R.drawable.alert_circle,
+            label = "Additional info",
+            value = planet.additionalInfo,
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 16.dp)
+        )
     }
 }
+
 
 @Composable
 fun InfoItem(
@@ -363,37 +373,27 @@ fun Modifier.glow(
     }
 }
 
-@Composable
-fun TemperatureAndInfoSection(planet: Planet, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth(),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        InfoItem(
-            iconRes = R.drawable.temperature,
-            label = "Temperature",
-            value = planet.temperature,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 16.dp)
-        )
-        Box(
-            modifier = Modifier
-                .padding(horizontal = 16.dp)
-                .width(0.5.dp)
-                .height(30f.dp)
-                .background(AppTheme.Colors.Divider)
-        )
-        InfoItem(
-            iconRes = R.drawable.alert_circle,
-            label = "Additional info",
-            value = planet.additionalInfo,
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 16.dp)
-        )
+fun formatInfoItemValue(value: String): AnnotatedString {
+    return if (value.contains(",")) {
+        buildAnnotatedString {
+            val parts = value.split(", ")
+            if (parts.size == 2) {
+                append(parts[0])
+                append(", ")
+                withStyle(
+                    SpanStyle(
+                        color = AppTheme.Colors.TextSecondary,
+                        fontSize = 10.sp
+                    )
+                ) {
+                    append(parts[1])
+                }
+            } else {
+                append(value)
+            }
+        }
+    } else {
+        buildAnnotatedString { append(value) }
     }
 }
 
