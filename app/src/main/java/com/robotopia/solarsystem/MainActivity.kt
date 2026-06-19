@@ -22,14 +22,15 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -336,16 +337,21 @@ fun PlanetsList(
 ) {
     val currentItem = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
+    var hidingTime: Long by remember { mutableLongStateOf(0L) }
+    val isScrollingDisabled = System.currentTimeMillis() - hidingTime < DISABLE_PLANETS_LIST_SCROLL_DURATION_MS
 
     Box(
         modifier = modifier
             .verticalDragGestures(
                 onPointerDown = {
+                    if (isScrollingDisabled) return@verticalDragGestures
                     scope.launch { currentItem.snapTo(currentItem.value) }
                 },
                 onScroll = { dragAmount ->
+                    if (isScrollingDisabled) return@verticalDragGestures
                     if (currentItem.value == 0f && dragAmount > 0f) {
                         onHideList()
+                        hidingTime = System.currentTimeMillis()
                     } else scope.launch {
                         currentItem.snapTo(
                             (currentItem.value - dragAmount / (242.dp + 32.dp).toPx())
@@ -354,6 +360,7 @@ fun PlanetsList(
                     }
                 },
                 onDragEnd = { velocity ->
+                    if (isScrollingDisabled) return@verticalDragGestures
                     scope.launch {
                         val velocityThreshold = 5f
                         val target = when {
@@ -391,6 +398,8 @@ fun PlanetsList(
         }
     }
 }
+
+const val DISABLE_PLANETS_LIST_SCROLL_DURATION_MS = 1000
 
 fun Float.getArrowAlpha(arrowIndex: Int): Float {
     val state = toInt() % 3
