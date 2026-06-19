@@ -1,13 +1,18 @@
 package com.robotopia.solarsystem
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,9 +32,16 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.CoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.launch
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -39,13 +51,19 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 
 @Composable
 fun EarthIntroScreen(modifier: Modifier = Modifier) {
+    val scrollProgress = remember { Animatable(0f) }
+    val velocity = remember { mutableStateOf(0f) }
+    val scope = rememberCoroutineScope()
+
     Box(
         modifier
             .fillMaxSize()
-            .background(Color(0xFF0D0608)),
+            .background(AppTheme.Colors.AppBackground)
+            .verticalDragGestures(scrollProgress, velocity, scope),
     ) {
         Box(
             modifier = Modifier
@@ -93,6 +111,9 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .fillMaxWidth()
+                .graphicsLayer {
+                    translationY = -scrollProgress.value * 300.dp.toPx()
+                }
         )
 
         SwipeHint(
@@ -100,6 +121,9 @@ fun EarthIntroScreen(modifier: Modifier = Modifier) {
                 .align(Alignment.BottomCenter)
                 .padding(bottom = 20.dp)
                 .navigationBarsPadding()
+                .graphicsLayer {
+                    translationY = scrollProgress.value * 300.dp.toPx()
+                }
         )
     }
 }
@@ -193,6 +217,36 @@ fun Float.getArrowAlpha(arrowIndex: Int): Float {
         2 if state == 2 -> 0.7f
         else -> 0.4f
     }
+}
+
+private fun Modifier.verticalDragGestures(
+    scrollProgress: Animatable<Float, AnimationVector1D>,
+    velocity: MutableState<Float>,
+    scope: CoroutineScope
+): Modifier = this.pointerInput(Unit) {
+    detectVerticalDragGestures(
+        onVerticalDrag = { change, dragAmount ->
+            change.consume()
+            velocity.value = dragAmount
+            scope.launch {
+                scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
+            }
+        },
+        onDragEnd = {
+            scope.launch {
+                val velocityThreshold = 5f
+                val target = if (abs(velocity.value) > velocityThreshold) {
+                    if (velocity.value < 0) 1f else 0f
+                } else {
+                    if (scrollProgress.value < 0.5f) 0f else 1f
+                }
+                scrollProgress.animateTo(
+                    target,
+                    animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessVeryLow)
+                )
+            }
+        }
+    )
 }
 
 @Preview(

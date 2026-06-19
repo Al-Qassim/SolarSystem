@@ -12,6 +12,8 @@
 - **Minimize recomposition** — read animation state in graphicsLayer/drawBehind lambdas, not in composition
 - **Static backgrounds** — build once, reference as-is; don't rebuild on every state change
 - **Use modifiers for animation** — Modifier.graphicsLayer { } and Modifier.offset { } run in draw phase, not composition
+- **Animation state stays in parent** — apply graphicsLayer at the call site (EarthIntroScreen), not inside child composables (EarthHeader, SwipeHint); don't pass animated values as parameters to child functions, as this causes recomposition
+- **graphicsLayer uses pixels, not dp** — when setting `translationY`, `translationX`, or other transform values, use `.dp.toPx()` to convert: `translationY = value * 300.dp.toPx()` not `translationY = value * 300f`
 
 ## Layout & Styling
 
