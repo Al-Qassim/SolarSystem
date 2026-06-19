@@ -63,6 +63,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.roundToInt
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -202,74 +205,28 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                 }
         )
 
-        Column(
+        PlanetsList(
+            planets = remember { Planet.planets },
+            onHideList = {
+                scope.launch {
+                    scrollProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = 0.8f,
+                            stiffness = Spring.StiffnessVeryLow,
+                            visibilityThreshold = 0.0001f
+                        )
+                    )
+                }
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .fillMaxWidth(0.9f)
-                .height(200.dp)
-                .graphicsLayer {
-                    translationY = (1f - scrollProgress.value) * 400.dp.toPx()
-                }
-                .background(
-                    color = AppTheme.Colors.CardBackground,
-                    shape = RoundedCornerShape(20.dp)
-                )
-                .border(
-                    color = AppTheme.Colors.Border,
-                    width = 0.5.dp,
-                    shape = RoundedCornerShape(20.dp)
-                ),
-        ) {
-            val lazyListState = rememberLazyListState()
-            LazyColumn(
-                state = lazyListState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-                    .detectVerticalDragDirection(
-                        onDownEvent = { consume() },
-                        onDragUp = {},
-                        onDragDown = {
-                            if (
-                                lazyListState.firstVisibleItemIndex == 0 &&
-                                lazyListState.firstVisibleItemScrollOffset == 0
-                            ) {
-                                scope.launch {
-                                    scrollProgress.animateTo(
-                                        targetValue = 0f,
-                                        animationSpec = spring(
-                                            dampingRatio = 0.8f,
-                                            stiffness = Spring.StiffnessVeryLow,
-                                            visibilityThreshold = 0.0001f
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                    ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(20) { index ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                color = AppTheme.Colors.Background,
-                                shape = RoundedCornerShape(8.dp)
-                            )
-                            .padding(8.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        Text(
-                            text = "Item ${index + 1}",
-                            style = AppTheme.Typography.Body,
-                            color = AppTheme.Colors.TextPrimary
-                        )
-                    }
-                }
-            }
-        }
+                .padding(top = 290.dp, start = 20.dp)
+                .fillMaxSize()
+                .graphicsLayer { translationY = (1f - scrollProgress.value) * 600.dp.toPx() }
+        )
+
     }
 }
 
@@ -367,6 +324,71 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .padding(top = 86.dp)
         )
+    }
+}
+
+
+@Composable
+fun PlanetsList(
+    planets: List<Planet>,
+    onHideList: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val currentItem = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+
+    Box(
+        modifier = modifier
+            .verticalDragGestures(
+                onPointerDown = {
+                    scope.launch { currentItem.snapTo(currentItem.value) }
+                },
+                onScroll = { dragAmount ->
+                    if (currentItem.value == 0f && dragAmount > 0f) {
+                        onHideList()
+                    } else scope.launch {
+                        currentItem.snapTo(
+                            (currentItem.value - dragAmount / (242.dp + 32.dp).toPx())
+                                .coerceIn(0f, (planets.size - 1).toFloat())
+                        )
+                    }
+                },
+                onDragEnd = { velocity ->
+                    scope.launch {
+                        val velocityThreshold = 5f
+                        val target = when {
+                            velocity < -velocityThreshold -> ceil(currentItem.value)
+                            velocity > velocityThreshold -> floor(currentItem.value)
+                            else -> currentItem.value.roundToInt().toFloat()
+                        }.coerceIn(0f, (planets.size - 1).toFloat())
+                        currentItem.animateTo(
+                            target,
+                            animationSpec = spring(
+                                dampingRatio = 1f,
+                                stiffness = Spring.StiffnessVeryLow,
+                                visibilityThreshold = 0.0001f
+                            )
+                        )
+                    }
+                }
+            )
+    ) {
+        planets.forEachIndexed { index, planet ->
+            PlanetInfoCard(
+                planet,
+                modifier = Modifier
+                    .graphicsLayer {
+                        translationY =
+                            if (index > currentItem.value) {
+                                (size.height + 16.dp.toPx()) * (index - currentItem.value) +
+                                        16.dp.toPx() * index
+                            }
+                            else {
+                                16.dp.toPx() * index
+                            }
+                    }
+            )
+        }
     }
 }
 
@@ -841,6 +863,29 @@ fun PlanetInfoCardPreview() {
 private fun Preview() {
     SolarSystemScreen()
 }
+
+@Preview(
+    name = "Planets List Stack",
+    showSystemUi = true,
+    device = "spec:width=360dp,height=800dp,dpi=360",
+)
+@Composable
+private fun PlanetsListPreview() {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppTheme.Colors.Background)
+    ){
+        PlanetsList(
+            planets = remember { Planet.planets },
+            modifier = Modifier
+                .padding(top = 290.dp, start = 20.dp)
+                .fillMaxSize(),
+            onHideList = {}
+        )
+    }
+}
+
 
 object AppTheme {
     object Colors {
