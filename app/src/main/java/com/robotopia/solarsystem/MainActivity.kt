@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
@@ -46,7 +47,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-
+            EarthIntroScreen()
         }
     }
 }
@@ -227,11 +228,13 @@ fun PlanetNameAndNickName(planet: Planet, modifier: Modifier = Modifier) {
     ) {
         Text(
             text = planet.name,
-            style = AppTheme.Typography.Title
+            style = AppTheme.Typography.Title,
+            color = AppTheme.Colors.TextPrimary
         )
         Text(
             text = planet.nickname,
-            style = AppTheme.Typography.Subtitle
+            style = AppTheme.Typography.Subtitle,
+            color = AppTheme.Colors.TextSecondary
         )
     }
 }
@@ -327,11 +330,13 @@ fun InfoItem(
         ) {
             Text(
                 text = label,
-                style = AppTheme.Typography.Label
+                style = AppTheme.Typography.Label,
+                color = AppTheme.Colors.TextSecondary
             )
             Text(
                 text = formatInfoItemValue(value),
-                style = AppTheme.Typography.Body
+                style = AppTheme.Typography.Body,
+                color = AppTheme.Colors.TextPrimary
             )
         }
     }
@@ -340,31 +345,31 @@ fun InfoItem(
 fun Modifier.glow(
     color: Color,
     blurRadius: Dp = 8.dp,
-    shapeRadius: Dp = 0.dp
+    shapeRadius: Dp = 0.dp,
+    spread: Float = 1f,
+    inset: Dp = 0.dp
 ): Modifier = this.drawBehind {
-    val blurRadiusPx = blurRadius.toPx()
+    val blurRadiusPx = blurRadius.toPx() * spread
     val shapeRadiusPx = shapeRadius.toPx()
+    val insetPx = inset.toPx()
 
     if (blurRadiusPx > 0f) {
         drawIntoCanvas { canvas ->
-            // Create and configure a native Android Paint object
             val paint = Paint()
             val frameworkPaint = paint.asFrameworkPaint()
 
             frameworkPaint.color = color.toArgb()
 
-            // Apply BlurMaskFilter (NORMAL blurs inside and outside the path)
             frameworkPaint.maskFilter = BlurMaskFilter(
                 blurRadiusPx,
                 BlurMaskFilter.Blur.NORMAL
             )
 
-            // Draw the glowing background shape
             canvas.drawRoundRect(
-                left = 0f,
-                top = 0f,
-                right = size.width,
-                bottom = size.height,
+                left = insetPx,
+                top = insetPx,
+                right = size.width - insetPx,
+                bottom = size.height - insetPx,
                 radiusX = shapeRadiusPx,
                 radiusY = shapeRadiusPx,
                 paint = paint
@@ -399,6 +404,7 @@ fun formatInfoItemValue(value: String): AnnotatedString {
 
 @Preview(
     widthDp = 360,
+    heightDp = 800,
     showBackground = true,
     backgroundColor = 0x0B1223CC
 )
@@ -442,12 +448,15 @@ object AppTheme {
             Font(R.font.rubik_bold, FontWeight.Bold)
         )
 
+        private val LilyFont = FontFamily(
+            Font(R.font.lily_script_one_regular, FontWeight.Normal)
+        )
+
         val Title = TextStyle(
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = RubikFont,
             letterSpacing = 0.25.sp,
-            color = Colors.TextPrimary,
             lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Bottom,
                 trim = LineHeightStyle.Trim.None
@@ -460,7 +469,6 @@ object AppTheme {
             fontWeight = FontWeight.Normal,
             fontFamily = RubikFont,
             letterSpacing = 0.25.sp,
-            color = Colors.TextSecondary,
             lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Bottom,
                 trim = LineHeightStyle.Trim.None
@@ -473,7 +481,6 @@ object AppTheme {
             fontWeight = FontWeight.Normal,
             fontFamily = RubikFont,
             letterSpacing = 0.25.sp,
-            color = Colors.TextSecondary,
             lineHeightStyle = LineHeightStyle(
                 alignment = LineHeightStyle.Alignment.Bottom,
                 trim = LineHeightStyle.Trim.None
@@ -492,7 +499,40 @@ object AppTheme {
                 trim = LineHeightStyle.Trim.None
             ),
             platformStyle = PlatformTextStyle(includeFontPadding = false),
-            color = Colors.TextPrimary
+        )
+
+        val Headline = TextStyle(
+            fontSize = 64.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = RubikFont,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both
+            ),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        )
+
+        val Tagline = TextStyle(
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal,
+            fontFamily = LilyFont,
+            lineHeight = 22.sp,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both
+            ),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
+        )
+
+        val BodyLarge = TextStyle(
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium,
+            fontFamily = RubikFont,
+            lineHeightStyle = LineHeightStyle(
+                alignment = LineHeightStyle.Alignment.Center,
+                trim = LineHeightStyle.Trim.Both
+            ),
+            platformStyle = PlatformTextStyle(includeFontPadding = false),
         )
     }
 }

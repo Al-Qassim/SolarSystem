@@ -1,0 +1,206 @@
+package com.robotopia.solarsystem
+
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.Icon
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+@Composable
+fun EarthIntroScreen(modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(Color(0xFF0D0608)),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.00f to Color(0x00000000),
+                        0.25f to Color(0xFF060816),
+                        0.43f to Color(0xFF0F172A),
+                        1.00f to Color(0xFF020D3C),
+                    ),
+                ),
+        )
+
+        Image(
+            painter = painterResource(R.drawable.stars),
+            contentDescription = "stars",
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier
+                .wrapContentSize(unbounded = true, align = Alignment.CenterStart)
+                .offset(x = (-150).dp)
+                .width(800.dp)
+        )
+
+        Image(
+            painter = painterResource(R.drawable.earth),
+            contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 240.dp)
+                .statusBarsPadding()
+                .wrapContentSize(align = Alignment.TopCenter, unbounded = true)
+                .size(644.dp)
+                .glow(
+                    color = Color(0x404197E7),
+                    blurRadius = 50.dp,
+                    inset = 35.dp,
+                    shapeRadius = 322.dp
+                ),
+        )
+
+        EarthHeader(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .fillMaxWidth()
+        )
+
+        SwipeHint(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 20.dp)
+                .navigationBarsPadding()
+        )
+    }
+}
+
+@Composable
+private fun EarthHeader(modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = "Earth",
+            style = AppTheme.Typography.Headline,
+            color = AppTheme.Colors.TextPrimary,
+            modifier = Modifier.padding(top = 56.dp),
+        )
+        Text(
+            text = "A tiny blue world drifting\nthrough the endless dark.",
+            style = AppTheme.Typography.Tagline,
+            color = AppTheme.Colors.TextPrimary,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+@Composable
+private fun SwipeHint(modifier: Modifier = Modifier) {
+    val infiniteTransition = rememberInfiniteTransition(label = "swipeHint")
+
+    val progress by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "arrowCycle"
+    )
+
+    Box(
+        modifier = modifier,
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.arrow),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier
+                .size(28.dp)
+                .graphicsLayer { alpha = progress.getArrowAlpha(0) },
+        )
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.arrow),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier
+                .padding(top = 24.dp)
+                .size(28.dp)
+                .graphicsLayer { alpha = progress.getArrowAlpha(1) },
+        )
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.arrow),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier
+                .padding(top = 48.dp)
+                .size(28.dp)
+                .graphicsLayer { alpha = progress.getArrowAlpha(2) },
+        )
+        Text(
+            text = "Swipe up to explore",
+            style = AppTheme.Typography.BodyLarge,
+            color = Color.White,
+            modifier = Modifier
+                .padding(top = 86.dp)
+        )
+    }
+}
+
+fun Float.getArrowAlpha(arrowIndex: Int): Float {
+    val state = toInt() % 3
+    return when (arrowIndex) {
+        0 if state == 0 -> 1f
+        0 if state == 1 -> 0.7f
+        0 if state == 2 -> 0.4f
+        1 if state == 0 -> 0.7f
+        1 if state == 1 -> 0.4f
+        1 if state == 2 -> 1f
+        2 if state == 0 -> 0.4f
+        2 if state == 1 -> 1f
+        2 if state == 2 -> 0.7f
+        else -> 0.4f
+    }
+}
+
+@Preview(
+    name = "State 1 · Earth",
+    showSystemUi = true,
+    device = "spec:width=360dp,height=800dp,dpi=360",
+)
+@Composable
+private fun EarthIntroPreview() {
+    EarthIntroScreen()
+}
