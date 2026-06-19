@@ -22,6 +22,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -92,7 +93,9 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                 },
                 onScroll = { dragAmount ->
                     scope.launch {
-                        scrollProgress.snapTo((scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f))
+                        scrollProgress.snapTo(
+                            (scrollProgress.value - dragAmount / 600f).coerceIn(0f, 1f)
+                        )
                     }
                 },
                 onDragEnd = { velocity ->
@@ -105,7 +108,11 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                         }
                         scrollProgress.animateTo(
                             target,
-                            animationSpec = spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessVeryLow, visibilityThreshold = 0.0001f)
+                            animationSpec = spring(
+                                dampingRatio = 0.8f,
+                                stiffness = Spring.StiffnessVeryLow,
+                                visibilityThreshold = 0.0001f
+                            )
                         )
                     }
                 }
@@ -193,6 +200,96 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
                     translationY = scrollProgress.value * 400.dp.toPx()
                 }
         )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .fillMaxWidth(0.9f)
+                .height(200.dp)
+                .graphicsLayer {
+                    translationY = (1f - scrollProgress.value) * 400.dp.toPx()
+                }
+                .background(
+                    color = AppTheme.Colors.CardBackground,
+                    shape = RoundedCornerShape(20.dp)
+                )
+                .border(
+                    color = AppTheme.Colors.Border,
+                    width = 0.5.dp,
+                    shape = RoundedCornerShape(20.dp)
+                ),
+        ) {
+            val lazyListState = rememberLazyListState()
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(16.dp)
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            down.consume()
+                            val isAtTop =
+                                lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0
+                            if (isAtTop) {
+                                var lastY = down.position.y
+                                val movementThreshold = 0f
+                                var decided = false
+                                var shouldHide = false
+
+                                while (!decided) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull()
+                                    if (change != null && change.pressed) {
+                                        val dragAmountPx = change.position.y - lastY
+                                        if (abs(dragAmountPx) > movementThreshold) {
+                                            decided = true
+                                            shouldHide = dragAmountPx > 0
+                                        }
+                                        lastY = change.position.y
+                                    } else {
+                                        break
+                                    }
+                                }
+
+                                if (shouldHide) {
+                                    scope.launch {
+                                        scrollProgress.animateTo(
+                                            targetValue = 0f,
+                                            animationSpec = spring(
+                                                dampingRatio = 0.8f,
+                                                stiffness = Spring.StiffnessVeryLow,
+                                                visibilityThreshold = 0.0001f
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    },
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(20) { index ->
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                color = AppTheme.Colors.AppBackground,
+                                shape = RoundedCornerShape(8.dp)
+                            )
+                            .padding(8.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            text = "Item ${index + 1}",
+                            style = AppTheme.Typography.Body,
+                            color = AppTheme.Colors.TextPrimary
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
