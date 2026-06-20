@@ -529,39 +529,6 @@ fun Modifier.verticalDragGestures(
     }
 }
 
-private fun Modifier.detectVerticalDragDirection(
-    onDragUp: () -> Unit,
-    onDragDown: () -> Unit,
-    onDownEvent: (PointerInputChange.() -> Unit)? = null
-): Modifier = this.pointerInput(Unit) {
-    awaitEachGesture {
-        val down = awaitFirstDown()
-        onDownEvent?.invoke(down)
-
-        var lastY = down.position.y
-        val movementThreshold = 0f
-        var decided = false
-        var isDragUp = false
-
-        while (!decided) {
-            val event = awaitPointerEvent()
-            val change = event.changes.firstOrNull()
-            if (change != null && change.pressed) {
-                val dragAmountPx = change.position.y - lastY
-                if (abs(dragAmountPx) > movementThreshold) {
-                    decided = true
-                    isDragUp = dragAmountPx < 0
-                }
-                lastY = change.position.y
-            } else {
-                break
-            }
-        }
-
-        if (isDragUp) onDragUp() else onDragDown()
-    }
-}
-
 data class Planet(
     val name: String,
     val nickname: String,
