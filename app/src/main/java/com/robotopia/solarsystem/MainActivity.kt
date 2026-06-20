@@ -27,7 +27,9 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
@@ -345,8 +347,23 @@ fun PlanetsList(
     val scrollDisablingHelper = remember { ScrollDisablingHelper() }
     val density = LocalDensity.current
 
+    val planetStates = rememberPlanetStates(planets)
+
+    val itemHeightPx = with(density) { 242.dp.toPx() }
+    val spaceBetweenPx = with(density) { 32.dp.toPx() }
+    val collapsedSpaceBetweenPx = with(density) { 16.dp.toPx() }
+    val stridePx = itemHeightPx + spaceBetweenPx
+
+    val visibleIndices by remember {
+        derivedStateOf {
+            val currentIdx = currentItem.value
+            (0..ceil(currentIdx + 3).toInt())
+        }
+    }
+
     Box(
         modifier = modifier
+            .fillMaxSize()
             .verticalDragGestures(
                 onPointerDown = {
                     if (scrollDisablingHelper.isScrollingDisabled) return@verticalDragGestures
@@ -359,7 +376,7 @@ fun PlanetsList(
                         scrollDisablingHelper.disableScrollFor(DISABLE_PLANETS_LIST_SCROLL_DURATION_MS)
                     } else scope.launch {
                         currentItem.snapTo(
-                            (currentItem.value - dragAmount / (242.dp + 32.dp).toPx())
+                            (currentItem.value - dragAmount / stridePx)
                                 .coerceIn(0f, (planets.size - 1).toFloat())
                         )
                     }
@@ -379,74 +396,82 @@ fun PlanetsList(
                 }
             )
     ) {
-        planets.forEachIndexed { index, planet ->
-            if (index - currentItem.value > 3) return@forEachIndexed
-            val translationYAnimated = remember {
-                with(density) {
-                    Animatable((242.dp.toPx() + 32.dp.toPx()) * (index - currentItem.value))
-                }
-            }
-            val planetRelativeIndexAnimated = remember { Animatable(0f) }
-            LaunchedEffect(Unit) {
-                snapshotFlow { currentItem.value }
-                    .collectLatest { currentItem ->
-                        planetRelativeIndexAnimated.animateTo(
-                            index - currentItem,
-                            animationSpec = spring(
-                                dampingRatio = .75f,
-                                stiffness = 100f,
-                                visibilityThreshold = 0.0001f
-                            )
-                        )
-                    }
-            }
-            PlanetInfoCard(
-                planet,
-                imageAlpha = {
-                    lerp(
-                        1f,
-                        0.32f,
-                        (-0.5f - planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
-                    )
-                },
-                backgroundAlpha = {
-                    if (index == 0) {
-                        lerp(
-                            0.80f,
-                            1f,
-                            (- planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
-                        )
-                    } else {
-                        lerp(
-                            0.80f,
-                            1f,
-                            (0.5f - planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
-                        )
-                    }
-                },
-                modifier = Modifier
-                    .graphicsLayer {
-                        val target = 16.dp.toPx() * index +
-                                if (index > currentItem.value) {
-                                    (242.dp.toPx() + 16.dp.toPx()) * (index - currentItem.value)
-                                } else {
-                                    0f
-                                }
-                        scope.launch {
-                            translationYAnimated.animateTo(
-                                target,
-                                animationSpec = spring(
-                                    dampingRatio = .75f,
-                                    stiffness = 100f,
-                                    visibilityThreshold = 0.0001f
-                                )
+        LaunchedEffect(planetStates) {
+            snapshotFlow { currentItem.value }
+                .collectLatest { currentScrollValue ->
+                    planetStates.forEach { state ->
+                        launch {
+                            state.planetRelativeIndexAnimated.animateTo(
+                                state.index - currentScrollValue,
+                                animationSpec = spring(0.75f, 100f, 0.0001f)
                             )
                         }
 
-                        translationY = translationYAnimated.value
+                        launch {
+                            val target = collapsedSpaceBetweenPx * state.index +
+                                    if (state.index > currentScrollValue) {
+                                        (itemHeightPx + collapsedSpaceBetweenPx) * (state.index - currentScrollValue)
+                                    } else {
+                                        0f
+                                    }
+                            state.translationYAnimated.animateTo(
+                                target,
+                                animationSpec = spring(0.75f, 100f, 0.0001f)
+                            )
+                        }
                     }
-            )
+                }
         }
+
+        planetStates.forEach { state ->
+            if (state.index in visibleIndices) {
+                key(state.index) {
+                    PlanetInfoCard(
+                        planet = state.planet,
+                        imageAlpha = {
+                            lerp(
+                                1f,
+                                0.32f,
+                                (-0.5f - state.planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                            )
+                        },
+                        backgroundAlpha = {
+                            if (state.index == 0) {
+                                lerp(
+                                    0.80f,
+                                    1f,
+                                    (-state.planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                                )
+                            } else {
+                                lerp(
+                                    0.80f,
+                                    1f,
+                                    (0.5f - state.planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                                )
+                            }
+                        },
+                        modifier = Modifier.graphicsLayer {
+                            translationY = state.translationYAnimated.value
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+class PlanetState(
+    val planet: Planet,
+    val index: Int
+) {
+    val translationYAnimated = Animatable(0f)
+    val planetRelativeIndexAnimated = Animatable(0f)
+}
+
+@Composable
+fun rememberPlanetStates(planets: List<Planet>): List<PlanetState> {
+    return remember(planets) {
+        planets.mapIndexed { index, planet -> PlanetState(planet, index) }
     }
 }
 
