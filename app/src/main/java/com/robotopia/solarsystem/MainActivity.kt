@@ -343,7 +343,6 @@ fun PlanetsList(
     val currentItem = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val scrollDisablingHelper = remember { ScrollDisablingHelper() }
-    val density = LocalDensity.current
 
     Box(
         modifier = modifier
@@ -421,14 +420,12 @@ fun PlanetsList(
                 },
                 modifier = Modifier
                     .graphicsLayer {
-                        val target = with(density){
-                            16.dp.toPx() * index +
+                        val target = 16.dp.toPx() * index +
                                 if (index > currentItem.value) {
                                     (242.dp.toPx() + 16.dp.toPx()) * (index - currentItem.value)
                                 } else {
                                     0f
                                 }
-                        }
                         scope.launch {
                             translationYAnimated.animateTo(
                                 target,
