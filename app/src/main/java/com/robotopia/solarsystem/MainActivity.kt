@@ -222,7 +222,7 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
+                .statusBarsPadding()
                 .padding(top = 290.dp, start = 20.dp)
                 .fillMaxSize()
                 .graphicsLayer { translationY = (1f - scrollProgress.value) * 600.dp.toPx() }
