@@ -26,14 +26,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -61,6 +64,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -369,22 +374,51 @@ fun PlanetsList(
                             velocity > velocityThreshold -> floor(currentItem.value - shoot)
                             else -> currentItem.value.roundToInt().toFloat()
                         }.coerceIn(0f, (planets.size - 1).toFloat())
-                        currentItem.snapTo(
-                            target,
-//                            animationSpec = spring(
-//                                dampingRatio = 1f,
-//                                stiffness = Spring.StiffnessVeryLow,
-//                                visibilityThreshold = 0.0001f
-//                            )
-                        )
+                        currentItem.snapTo(target)
                     }
                 }
             )
     ) {
         planets.forEachIndexed { index, planet ->
             val translationYAnimated = remember { Animatable(0f) }
+            val planetRelativeIndexAnimated = remember { Animatable(0f) }
+            LaunchedEffect(Unit) {
+                snapshotFlow { currentItem.value }
+                    .collectLatest { currentItem ->
+                        planetRelativeIndexAnimated.animateTo(
+                            index - currentItem,
+                            animationSpec = spring(
+                                dampingRatio = .75f,
+                                stiffness = 100f,
+                                visibilityThreshold = 0.0001f
+                            )
+                        )
+                    }
+            }
             PlanetInfoCard(
                 planet,
+                imageAlpha = {
+                    lerp(
+                        1f,
+                        0.32f,
+                        (-0.5f - planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                    )
+                },
+                backgroundAlpha = {
+                    if (index == 0) {
+                        lerp(
+                            0.80f,
+                            1f,
+                            (- planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                        )
+                    } else {
+                        lerp(
+                            0.80f,
+                            1f,
+                            (0.5f - planetRelativeIndexAnimated.value).coerceIn(0f, 0.5f) / 0.5f
+                        )
+                    }
+                },
                 modifier = Modifier
                     .graphicsLayer {
                         val target = with(density){
@@ -597,9 +631,28 @@ data class Planet(
 }
 
 @Composable
-fun PlanetInfoCard(planet: Planet, modifier: Modifier = Modifier) {
+fun PlanetInfoCard(
+    planet: Planet,
+    modifier: Modifier = Modifier,
+    imageAlpha: (() -> Float)? = null,
+    backgroundAlpha: (() -> Float)? = null
+) {
     PlanetInfoCardLayout(
-        modifier = modifier,
+        modifier = modifier
+            .size(328.dp, 242.dp),
+        background = {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        backgroundAlpha?.let { alpha = it.invoke() }
+                    }
+                    .background(
+                        color = AppTheme.Colors.CardBackground,
+                        shape = RoundedCornerShape(20.dp)
+                    )
+            )
+        },
         image = {
             Image(
                 painter = painterResource(planet.drawableRes),
@@ -610,6 +663,12 @@ fun PlanetInfoCard(planet: Planet, modifier: Modifier = Modifier) {
                     .offset(y = (-16).dp)
                     .width(112.dp)
                     .heightIn(max = 112.dp)
+                    .graphicsLayer {
+                        imageAlpha?.let {
+                            alpha = it.invoke()
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }
+                    }
                     .glow(
                         color = Color(planet.shadowColor),
                         blurRadius = 100.dp,
@@ -642,6 +701,7 @@ fun PlanetInfoCard(planet: Planet, modifier: Modifier = Modifier) {
 @Composable
 fun PlanetInfoCardLayout(
     image: @Composable () -> Unit,
+    background: @Composable () -> Unit,
     nameAndNickName: @Composable () -> Unit,
     weightAndDayDurationSection: @Composable () -> Unit,
     temperatureAndInfoSection: @Composable () -> Unit,
@@ -650,18 +710,15 @@ fun PlanetInfoCardLayout(
     Box(
         modifier = modifier
     ) {
+        background()
         Column(
             modifier = Modifier
-                .background(
-                    color = AppTheme.Colors.CardBackground,
-                    shape = RoundedCornerShape(20.dp)
-                )
+                .fillMaxSize()
                 .border(
                     color = AppTheme.Colors.Border,
                     width = 0.5.dp,
                     shape = RoundedCornerShape(20.dp)
                 )
-                .size(328.dp, 242.dp)
         ) {
             nameAndNickName()
             weightAndDayDurationSection()
@@ -897,28 +954,6 @@ fun PlanetInfoCardPreview() {
 @Composable
 private fun Preview() {
     SolarSystemScreen()
-}
-
-@Preview(
-    name = "Planets List Stack",
-    showSystemUi = true,
-    device = "spec:width=360dp,height=800dp,dpi=360",
-)
-@Composable
-private fun PlanetsListPreview() {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppTheme.Colors.Background)
-    ){
-        PlanetsList(
-            planets = remember { Planet.planets },
-            modifier = Modifier
-                .padding(top = 290.dp, start = 20.dp)
-                .fillMaxSize(),
-            onHideList = {}
-        )
-    }
 }
 
 
