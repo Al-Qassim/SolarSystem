@@ -337,21 +337,20 @@ fun PlanetsList(
 ) {
     val currentItem = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    var hidingTime: Long by remember { mutableLongStateOf(0L) }
-    val isScrollingDisabled = System.currentTimeMillis() - hidingTime < DISABLE_PLANETS_LIST_SCROLL_DURATION_MS
+    val scrollDisablingHelper = remember { ScrollDisablingHelper() }
 
     Box(
         modifier = modifier
             .verticalDragGestures(
                 onPointerDown = {
-                    if (isScrollingDisabled) return@verticalDragGestures
+                    if (scrollDisablingHelper.isScrollingDisabled) return@verticalDragGestures
                     scope.launch { currentItem.snapTo(currentItem.value) }
                 },
                 onScroll = { dragAmount ->
-                    if (isScrollingDisabled) return@verticalDragGestures
+                    if (scrollDisablingHelper.isScrollingDisabled) return@verticalDragGestures
                     if (currentItem.value == 0f && dragAmount > 0f) {
                         onHideList()
-                        hidingTime = System.currentTimeMillis()
+                        scrollDisablingHelper.disableScrollFor(DISABLE_PLANETS_LIST_SCROLL_DURATION_MS)
                     } else scope.launch {
                         currentItem.snapTo(
                             (currentItem.value - dragAmount / (242.dp + 32.dp).toPx())
@@ -360,7 +359,7 @@ fun PlanetsList(
                     }
                 },
                 onDragEnd = { velocity ->
-                    if (isScrollingDisabled) return@verticalDragGestures
+                    if (scrollDisablingHelper.isScrollingDisabled) return@verticalDragGestures
                     scope.launch {
                         val velocityThreshold = 5f
                         val target = when {
@@ -399,7 +398,19 @@ fun PlanetsList(
     }
 }
 
-const val DISABLE_PLANETS_LIST_SCROLL_DURATION_MS = 1000
+class ScrollDisablingHelper {
+    private var diableTime: Long = 0L
+    private var disableScrollDuration: Long = 0
+    val isScrollingDisabled get() = System.currentTimeMillis() - diableTime < disableScrollDuration
+
+    fun disableScrollFor(duration: Long) {
+        disableScrollDuration = duration
+        diableTime = System.currentTimeMillis()
+    }
+
+}
+
+private const val DISABLE_PLANETS_LIST_SCROLL_DURATION_MS = 1000L
 
 fun Float.getArrowAlpha(arrowIndex: Int): Float {
     val state = toInt() % 3
