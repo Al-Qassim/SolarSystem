@@ -27,10 +27,8 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -44,6 +42,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.AnnotatedString
@@ -163,7 +162,8 @@ fun SolarSystemScreen(modifier: Modifier = Modifier) {
 
                     val initialCenterY = 240.dp.toPx()
                     val finalCenterY = 36.dp.toPx() + 100.dp.toPx() - 322.dp.toPx()
-                    translationY = initialCenterY + (finalCenterY - initialCenterY) * scrollProgress.value
+                    translationY =
+                        initialCenterY + (finalCenterY - initialCenterY) * scrollProgress.value
 
                     alpha = 1f - (1f - 0.5f) * scrollProgress.value
                 }
@@ -338,6 +338,7 @@ fun PlanetsList(
     val currentItem = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val scrollDisablingHelper = remember { ScrollDisablingHelper() }
+    val density = LocalDensity.current
 
     Box(
         modifier = modifier
@@ -368,31 +369,44 @@ fun PlanetsList(
                             velocity > velocityThreshold -> floor(currentItem.value - shoot)
                             else -> currentItem.value.roundToInt().toFloat()
                         }.coerceIn(0f, (planets.size - 1).toFloat())
-                        currentItem.animateTo(
+                        currentItem.snapTo(
                             target,
-                            animationSpec = spring(
-                                dampingRatio = 1f,
-                                stiffness = Spring.StiffnessVeryLow,
-                                visibilityThreshold = 0.0001f
-                            )
+//                            animationSpec = spring(
+//                                dampingRatio = 1f,
+//                                stiffness = Spring.StiffnessVeryLow,
+//                                visibilityThreshold = 0.0001f
+//                            )
                         )
                     }
                 }
             )
     ) {
         planets.forEachIndexed { index, planet ->
+            val translationYAnimated = remember { Animatable(0f) }
             PlanetInfoCard(
                 planet,
                 modifier = Modifier
                     .graphicsLayer {
-                        translationY =
-                            if (index > currentItem.value) {
-                                (size.height + 16.dp.toPx()) * (index - currentItem.value) +
-                                        16.dp.toPx() * index
-                            }
-                            else {
-                                16.dp.toPx() * index
-                            }
+                        val target = with(density){
+                            16.dp.toPx() * index +
+                                if (index > currentItem.value) {
+                                    (242.dp.toPx() + 16.dp.toPx()) * (index - currentItem.value)
+                                } else {
+                                    0f
+                                }
+                        }
+                        scope.launch {
+                            translationYAnimated.animateTo(
+                                target,
+                                animationSpec = spring(
+                                    dampingRatio = .75f,
+                                    stiffness = 100f,
+                                    visibilityThreshold = 0.0001f
+                                )
+                            )
+                        }
+
+                        translationY = translationYAnimated.value
                     }
             )
         }
