@@ -362,9 +362,10 @@ fun PlanetsList(
                     if (scrollDisablingHelper.isScrollingDisabled) return@verticalDragGestures
                     scope.launch {
                         val velocityThreshold = 5f
+                        val shoot = abs(velocity) / velocityThreshold / 25
                         val target = when {
-                            velocity < -velocityThreshold -> ceil(currentItem.value)
-                            velocity > velocityThreshold -> floor(currentItem.value)
+                            velocity < -velocityThreshold -> ceil(currentItem.value + shoot)
+                            velocity > velocityThreshold -> floor(currentItem.value - shoot)
                             else -> currentItem.value.roundToInt().toFloat()
                         }.coerceIn(0f, (planets.size - 1).toFloat())
                         currentItem.animateTo(
