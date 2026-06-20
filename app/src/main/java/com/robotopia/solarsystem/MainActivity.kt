@@ -287,7 +287,7 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
         initialValue = 0f,
         targetValue = 3f,
         animationSpec = infiniteRepeatable(
-            animation = tween(1000, easing = LinearEasing),
+            animation = tween(1200, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "arrowCycle"
@@ -303,7 +303,7 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
             tint = Color.White,
             modifier = Modifier
                 .size(28.dp)
-                .graphicsLayer { alpha = progress.getArrowAlpha(0) },
+                .graphicsLayer { alpha = getArrowAlpha(progress) },
         )
         Icon(
             imageVector = ImageVector.vectorResource(R.drawable.arrow),
@@ -312,7 +312,7 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .padding(top = 24.dp)
                 .size(28.dp)
-                .graphicsLayer { alpha = progress.getArrowAlpha(1) },
+                .graphicsLayer { alpha = getArrowAlpha((progress + 1) % 3) },
         )
         Icon(
             imageVector = ImageVector.vectorResource(R.drawable.arrow),
@@ -321,7 +321,7 @@ private fun SwipeHint(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .padding(top = 48.dp)
                 .size(28.dp)
-                .graphicsLayer { alpha = progress.getArrowAlpha(2) },
+                .graphicsLayer { alpha = getArrowAlpha((progress + 2) % 3) },
         )
         Text(
             text = "Swipe up to explore",
@@ -458,20 +458,10 @@ class ScrollDisablingHelper {
 
 private const val DISABLE_PLANETS_LIST_SCROLL_DURATION_MS = 1000L
 
-fun Float.getArrowAlpha(arrowIndex: Int): Float {
-    val state = toInt() % 3
-    return when (arrowIndex) {
-        0 if state == 0 -> 1f
-        0 if state == 1 -> 0.7f
-        0 if state == 2 -> 0.4f
-        1 if state == 0 -> 0.7f
-        1 if state == 1 -> 0.4f
-        1 if state == 2 -> 1f
-        2 if state == 0 -> 0.4f
-        2 if state == 1 -> 1f
-        2 if state == 2 -> 0.7f
-        else -> 0.4f
-    }
+fun getArrowAlpha(value: Float): Float {
+    return lerp(1f, 0.7f, value.coerceIn(0f, 1f)) +
+            lerp(0f, 0.4f - 0.7f, (value - 1).coerceIn(0f, 1f)) +
+            lerp(0f, 1f - 0.4f, (value - 2).coerceIn(0f, 1f))
 }
 
 fun Modifier.verticalDragGestures(
