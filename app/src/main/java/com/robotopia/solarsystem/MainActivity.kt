@@ -343,6 +343,7 @@ fun PlanetsList(
     val currentItem = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val scrollDisablingHelper = remember { ScrollDisablingHelper() }
+    val density = LocalDensity.current
 
     Box(
         modifier = modifier
@@ -379,7 +380,12 @@ fun PlanetsList(
             )
     ) {
         planets.forEachIndexed { index, planet ->
-            val translationYAnimated = remember { Animatable(0f) }
+            if (index - currentItem.value > 3) return@forEachIndexed
+            val translationYAnimated = remember {
+                with(density) {
+                    Animatable((242.dp.toPx() + 32.dp.toPx()) * (index - currentItem.value))
+                }
+            }
             val planetRelativeIndexAnimated = remember { Animatable(0f) }
             LaunchedEffect(Unit) {
                 snapshotFlow { currentItem.value }
